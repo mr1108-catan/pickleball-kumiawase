@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ピックル組み合わせ</title>
+<meta name="claude:search" content="ピックルボールの組み合わせを決めて進めるアプリ。男女の人数とコート数から、全員の試合数がそろうダブルスの対戦表を作り、番号に名前を入れ、読み上げ、得点入力、個人順位まで行う。青いコートの図に今の回の選手が並ぶ。乱数表、組み合わせ表とも呼べる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0b1424);--ink:light-dark(#0f1b33,#eef3ff);--sub:light-dark(#4d5a75,#a9b6d3);--line:light-dark(#cfd7e6,#2c3a58);
+--soft:light-dark(#edf3ff,#15223c);--court:light-dark(#1450b8,#123f92);--kitchen:light-dark(#0d3c90,#0c2f70);--ball:#e3f23c;
+--m:light-dark(#1450b8,#8db8ff);--w:light-dark(#c2265c,#ff9dbd);--act:light-dark(#1450b8,#e3f23c);--onact:light-dark(#fff,#0f1b33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI",sans-serif;overflow-x:clip;touch-action:manipulation}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 16px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-weight:700;cursor:pointer}
+button.main{background:var(--act);color:var(--onact);border-color:var(--act);font-size:18px;min-height:54px;width:100%}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px;box-shadow:0 0 0 2px #0f1b33}
+input,select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 12px;width:100%}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,6vw,40px);font-weight:900;line-height:1.15}h2{font-size:22px;font-weight:900;line-height:1.3}h3{font-size:17px;font-weight:900}
+.in{max-width:860px;margin:auto;padding-inline:16px}
+.hero{background:var(--court);color:#fff;padding-block:20px 24px}
+.top{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between}
+.hero button{background:transparent;border-color:#ffffff80;color:#fff}
+.hero p{color:#dfe9ff}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-block:18px 12px}
+.nav b{font-size:24px;font-weight:900}
+.courts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.ct{border:3px solid #fff;display:grid;grid-template-columns:1fr 92px 1fr;position:relative;min-height:138px}
+.ct .k{background:var(--kitchen);border-inline:3px solid #fff;display:grid;place-content:center;gap:6px;justify-items:center;position:relative}
+.ct .k::before{content:"";position:absolute;inset-block:0;left:50%;border-left:2px dashed #ffffff90}
+.ct .k>*{position:relative}
+.ct .k b{background:var(--ball);color:#0f1b33;border-radius:99px;width:34px;height:34px;display:grid;place-content:center;font-weight:900}
+
+.side span{display:grid;place-content:center;text-align:center;font-weight:900;font-size:18px;line-height:1.2;padding:8px 4px;overflow-wrap:anywhere}
+.side span+span{border-top:3px solid #fff}
+.side small{font-size:13px;font-weight:700;color:#dfe9ff}
+.sc{width:40px!important;min-height:40px;padding:0;text-align:center;font-weight:900;font-size:18px}
+.hero .sc{background:#fff;color:#0f1b33;border-color:#fff;width:32px!important}
+.pt{display:flex;gap:4px;align-items:center}
+.rest{margin-top:12px}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-bottom:1.5px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.tabs button{border:0;border-radius:0;padding:6px 2px;min-height:52px;font-size:15px;background:transparent;border-bottom:4px solid transparent}
+.tabs [aria-pressed=true]{border-color:var(--act);color:var(--act)}
+main{padding-block:22px 64px;display:grid;gap:18px}
+.sub{color:var(--sub);font-size:15px}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding-block:12px;border-bottom:1.5px solid var(--line)}
+.step{display:grid;grid-template-columns:48px 62px 48px;align-items:center;text-align:center}
+.step b{font-size:24px;font-weight:900}.step button{padding:0;font-size:22px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg [aria-pressed=true]{background:var(--act);color:var(--onact);border-color:var(--act)}
+.sum{background:var(--soft);border-radius:14px;padding:16px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px}
+.sum b{display:block;font-size:30px;font-weight:900;line-height:1.1}
+.m{color:var(--m)}.w{color:var(--w)}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px}
+.names label{display:grid;grid-template-columns:52px 1fr;align-items:center;margin-top:8px;font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+details{border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}
+details[open]{padding-bottom:16px}
+summary{min-height:48px;display:flex;align-items:center;font-weight:900;cursor:pointer}
+summary::after{content:"開く";margin-left:auto;color:var(--sub);font-size:14px}details[open]>summary::after{content:"閉じる"}
+.rd{border-top:1.5px solid var(--line);padding-top:12px}
+.mt{display:grid;grid-template-columns:22px 1fr auto 1fr;gap:8px;align-items:center;padding-block:8px;font-weight:700;line-height:1.35}
+.mt span.t{overflow-wrap:anywhere}.mt .t:last-child{text-align:right}.mt i{display:block;font-style:normal}
+.win{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-color:var(--act)}
+.me{display:grid;grid-template-columns:54px 1fr auto;gap:10px;padding-block:12px;border-bottom:1.5px solid var(--line);align-items:center}
+.me.off{color:var(--sub);padding-block:6px}.me b{font-weight:900}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--sub);text-align:right;padding:6px 4px;white-space:nowrap}td{padding:9px 4px;border-top:1.5px solid var(--line);text-align:right}
+th:nth-child(2),td:nth-child(2){text-align:left;overflow-wrap:anywhere}td:first-child,td:nth-child(3){font-weight:900;font-size:19px}td small{display:block;color:var(--sub);font-size:13px}
+.blk{display:grid;gap:10px;border:1.5px solid var(--line);border-radius:14px;padding:16px}
+.blk .mt{grid-template-columns:1fr auto 1fr}
+.pr{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.champ{background:var(--ball);color:#0f1b33;border-radius:10px;padding:12px 14px;font-weight:900;font-size:19px}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+#msg{position:fixed;inset:auto 16px 20px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-weight:700;text-align:center;z-index:5}
+#msg:empty{display:none}
+dialog{border:0;border-radius:16px;padding:22px;max-width:400px;width:calc(100% - 32px);background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}
+dialog .btns{margin-top:18px;justify-content:flex-end}
+@media(max-width:480px){table{font-size:14px}.side span{font-size:16px}}
+.hero .side{display:grid;grid-template-rows:1fr 1fr;padding:0;border:0;border-radius:0;min-height:0;width:100%;height:100%;line-height:1.2}
+.hero .side.won{background:#ffffff26;box-shadow:inset 0 0 0 4px var(--ball)}
+.hero .side:disabled{opacity:1}
+.hero .btns{margin-top:14px}
+
+.seg4{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.seg4 [aria-pressed=true],.seg [aria-pressed=true]{background:var(--act);color:var(--onact);border-color:var(--act)}
+.plr{display:grid;grid-template-columns:44px 1fr 84px 30px;gap:8px;align-items:center;margin-top:8px;font-weight:700}
+.plr select{padding:6px 4px}.plr input[type=checkbox]{width:26px;min-height:26px;accent-color:var(--act)}
+.lv{display:grid;grid-template-columns:auto 1fr;gap:0 12px;font-size:15px;margin:0}.lv dd{margin:0}.lv dt{font-weight:900}
+.stack{display:grid;gap:12px}
+.rd{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rd.now{border-top:4px solid var(--act)}.past .rd{opacity:.55}
+.inl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.inl select{width:auto}
+#focus{position:fixed;inset:0;z-index:4;background:var(--bg);overflow:auto;display:flex;flex-direction:column;padding:16px;gap:12px}
+#focus:empty{display:none}
+#focus .sheet{display:grid;gap:12px;max-width:640px;width:100%;margin:auto}
+#focus h2{font-size:28px}
+.fm{display:grid;grid-template-columns:34px 1fr 34px 1fr;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-weight:900;font-size:clamp(17px,5vw,24px);line-height:1.3}
+.fm>b{background:var(--court);color:#fff;border-radius:99px;width:34px;height:34px;display:grid;place-content:center;font-size:18px}
+.fm em{font-style:normal;font-size:15px;color:var(--sub)}
+.fm .p,.fr .p{display:block;border-radius:8px;padding:5px 4px;overflow-wrap:anywhere}.fr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-weight:700;font-size:18px}
+#focus button.p{min-height:44px;width:100%;border:1.5px dashed var(--line);font-weight:900}#focus .fr button.p{width:auto;padding-inline:14px}
+#focus button.sel{background:var(--ball);color:#0f1b33;border-style:solid}
+@media(max-width:480px){.top h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="focus"></div>
+<div id="msg" role="status"></div>
+<dialog id="ask"><p id="askt"></p><div class="btns"><button id="askn">やめる</button><button id="asky"></button></div></dialog>
+<script>
+"use strict";
+/* ---- 組み合わせ ----
+   参加者は st.p の並び順(番号は位置+1)。n:名前 g:"m"/"w" lv:0〜5 on:参加中 */
+const actives = c => c.p.map((_, i) => i).filter(i => c.p[i].on);
+const perRound = c => Math.min(c.courts, Math.floor(actives(c).length / 4));
+const total = c => actives(c).length * c.games / 4;
+const roundCount = c => Math.ceil(total(c) / perRound(c));
+// 合計の試合数が割り切れないと、全員を同じ試合数にできない
+const okGames = (c, g) => g >= 1 && g <= 20 && actives(c).length * g % 4 === 0;
+const sizesFor = (games, per) => Array.from({ length: Math.ceil(games / per) }, (_, r) => Math.min(per, games - r * per));
+const oneGroup = c => {
+  if (!c.levelOn || !c.levelOne) return null;
+  const on = actives(c), low = on.filter(i => c.p[i].lv === 1);
+  return low.length >= 4 && on.length - low.length >= 4 ? new Set(low) : null;
+};
+
+// past:残す回  left:これから各自が出る試合数  sizes:これからの各回の試合数
+function makeDraw(c, past, left0, sizes, budget) {
+  const N = c.p.length, rnd = n => Math.floor(Math.random() * n);
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const man = i => c.p[i].g === "m", lv = i => c.p[i].lv || 3, on = actives(c);
+  const men = on.filter(man).length, women = on.length - men, one = oneGroup(c);
+  const style = men && women ? c.style : "free";
+  const few = men === women ? null : men < women; // 少ない方が男子か
+  const base = { P: new Int16Array(N * N), O: new Int16Array(N * N), last: new Int16Array(N * N).fill(-9), same: Array(N).fill(0), mixed: Array(N).fill(0) };
+  const note = (s, m, r) => {
+    const [a, b] = m.a, [d, e] = m.b, { P, O, last, same, mixed } = s;
+    for (const [x, y] of [[a, b], [d, e]]) { P[x * N + y]++; P[y * N + x]++; last[x * N + y] = last[y * N + x] = r; const k = man(x) === man(y) ? same : mixed; k[x]++; k[y]++; }
+    for (const x of [a, b]) for (const y of [d, e]) { O[x * N + y]++; O[y * N + x]++; last[x * N + y] = last[y * N + x] = r; }
+  };
+  past.forEach((ms, r) => ms.forEach(m => note(base, m, r)));
+  const end = Date.now() + budget;
+  let best = null, bestCost = Infinity, tries = 0;
+  do {
+    const s = { P: base.P.slice(), O: base.O.slice(), last: base.last.slice(), same: base.same.slice(), mixed: base.mixed.slice() };
+    const { P, O, last, same, mixed } = s, left = left0.slice(), rounds = [];
+    let sum = 0;
+    for (let r = 0; r < sizes.length && rounds; r++) {
+      const k = sizes[r] * 4, R = past.length + r, togo = sizes.length - r;
+      const pairCost = (x, y) => {
+        const p = P[x * N + y];
+        let v = 60 * p * p + (last[x * N + y] === R - 1 ? 40 : 0);
+        // ミックス: 人数が少ない側の同性ペアは作らない。多い側は、出番を全員に散らす
+        if (style === "mix" && man(x) === man(y)) v += few === null || man(x) === few ? 1000 : 80 * (1 + same[x] ** 2 + same[y] ** 2);
+        return v;
+      };
+      const cost = g => {
+        let v = pairCost(g[0], g[1]) + pairCost(g[2], g[3]);
+        for (const x of [g[0], g[1]]) for (const y of [g[2], g[3]]) { const o = O[x * N + y]; v += 15 * o * o + (last[x * N + y] === R - 1 ? 20 : 0); }
+        const a = man(g[0]) + man(g[1]), b = man(g[2]) + man(g[3]);
+        if (style !== "free" && Math.abs(a - b) === 2) v += 3000; // 男子ペア対女子ペア
+        if (style === "same" || style === "both") {
+          if ((a + b) % 2) v += 3000; // 3対1
+          else if (style === "same") { if (a + b === 2) v += 500; }
+          // どちらも: 同性の試合とミックスの試合の回数が、1人の中で偏らないようにする
+          else v += g.reduce((n, x) => n + (a + b === 2 ? 2 * mixed[x] - same[x] : same[x] - 2 * mixed[x]), 0) * 12;
+        }
+        if (c.levelOn) v += 30 * (lv(g[0]) + lv(g[1]) - lv(g[2]) - lv(g[3])) ** 2;
+        if (one) { const n = g.filter(x => one.has(x)).length; if (n % 4) v += 3000; }
+        return v;
+      };
+      // この回に出る人の案を何通りか作り、いちばん良い組み合わせになる案を選ぶ
+      const key = one ? x => one.has(x) : man, split = one || style !== "free", grouped = one || style === "same" || style === "both";
+      let pick = null, pickCost = Infinity;
+      const plans = [];
+      if (split) for (const d of [0, 0, 1, -1]) plans.push(["tied", d]);
+      plans.push(["any", 0]);
+      if (grouped) for (let q = 0; q <= k; q += one ? 4 : 2) plans.push(["group", q]);
+      for (const [how, d] of plans) {
+        const order = shuffle(on.filter(i => left[i] > 0)).sort((x, y) => left[y] - left[x]);
+        if (order.length < k) break;
+        let set;
+        if (how === "group") {
+          // 残りの回すべてに出ないと試合数がそろわない人は、必ず入れる
+          const A = order.filter(key), B = order.filter(i => !key(i));
+          if (A.length < d || B.length < k - d) continue;
+          set = [...A.slice(0, d), ...B.slice(0, k - d)];
+        } else {
+          const edge = left[order[k - 1]], tied = order.filter(i => left[i] === edge);
+          set = order.filter(i => left[i] > edge);
+          const need = k - set.length;
+          if (how === "tied") {
+            const A = tied.filter(key), B = tied.filter(i => !key(i));
+            const q = Math.max(need - B.length, Math.min(A.length, need, Math.max(0, Math.round(need * A.length / tied.length) + d)));
+            set.push(...A.slice(0, q), ...B.slice(0, need - q));
+          } else set.push(...tied.slice(0, need));
+        }
+        const inSet = new Set(set);
+        if (order.some(i => left[i] >= togo && !inSet.has(i))) continue;
+        shuffle(set);
+        const at = i => set.slice(i * 4, i * 4 + 4), cs = [];
+        for (let i = 0; i < k / 4; i++) cs.push(cost(at(i)));
+        for (let n = 0; n < k * k * 3; n++) {
+          const i = rnd(k), j = rnd(k), a = i >> 2, b = j >> 2;
+          if (i === j) continue;
+          [set[i], set[j]] = [set[j], set[i]];
+          const ca = cost(at(a)), cb = a === b ? 0 : cost(at(b));
+          if (ca + cb <= cs[a] + (a === b ? 0 : cs[b])) { cs[a] = ca; if (a !== b) cs[b] = cb; }
+          else [set[i], set[j]] = [set[j], set[i]];
+        }
+        // 途中の試合数の差も小さく保つ
+        const after = on.map(i => left[i] - (inSet.has(i) ? 1 : 0)), gap = Math.max(...after) - Math.min(...after);
+        let v = cs.reduce((x, y) => x + y, 0) + (gap > 1 ? 60 * (gap - 1) ** 2 : 0);
+        // 片方の性別が3人以下だと1試合に2人ずつしか入れない。後回しにして3対1に追い込まれないようにする
+        if (style === "same" || style === "both") for (const g of [true, false]) if ((g ? men : women) < 4) {
+          const owed = on.reduce((n, i, j) => n + (man(i) === g ? after[j] : 0), 0);
+          v += 3000 * Math.max(0, owed - 2 * (togo - 1));
+        }
+        if (v < pickCost) { pickCost = v; pick = set; }
+      }
+      if (!pick) { sum = Infinity; break; }
+      sum += pickCost;
+      const ms = [], up = (x, y) => (man(y) - man(x)) || x - y; // 男子を先に並べる
+      for (let i = 0; i < k; i += 4) {
+        const m = { a: [pick[i], pick[i + 1]].sort(up), b: [pick[i + 2], pick[i + 3]].sort(up), s: [null, null], w: null };
+        ms.push(m); note(s, m, R);
+        pick.slice(i, i + 4).forEach(x => left[x]--);
+      }
+      rounds.push(ms);
+    }
+    if (sum < bestCost) { bestCost = sum; best = rounds; }
+    tries++;
+  } while (Date.now() < end || (!best && tries < 400));
+  return best;
+}
+const played = (c, rounds) => { const t = c.p.map(() => 0); rounds.flat().forEach(m => [...m.a, ...m.b].forEach(i => t[i]++)); return t; };
+// 試合数の少ない人から順に、これからの出番を配る。途中から入った人は、いちばん少ない人と同じ試合数から始める
+function shareOut(c, rounds, sizes) {
+  const on = actives(c), had = played(c, rounds), left = c.p.map(() => 0), key = on.map(() => Math.random());
+  const seen = on.filter(i => had[i] > 0), low = seen.length ? Math.min(...seen.map(i => had[i])) : 0;
+  const now = i => Math.max(had[i], low) + left[i];
+  let slots = sizes.reduce((a, b) => a + b, 0) * 4;
+  while (slots--) {
+    const can = on.filter(i => left[i] < sizes.length);
+    left[can.reduce((a, b) => (now(b) - now(a) || key[on.indexOf(b)] - key[on.indexOf(a)]) < 0 ? b : a)]++;
+  }
+  return left;
+}
+
+/* ---- 集計 ---- */
+const scored = m => m.s[0] !== null && m.s[1] !== null;
+const done = m => scored(m) || m.w !== null;
+const winner = m => scored(m) ? (m.s[0] > m.s[1] ? 0 : m.s[0] < m.s[1] ? 1 : null) : m.w;
+function standings(c) {
+  const t = c.p.map((_, i) => ({ i, w: 0, l: 0, d: 0, f: 0, a: 0 })), had = played(c, c.rounds);
+  c.rounds.flat().filter(done).forEach(m => [m.a, m.b].forEach((team, q) => team.forEach(i => {
+    const win = winner(m), p = t[i];
+    if (scored(m)) { p.f += m.s[q]; p.a += m.s[1 - q]; }
+    p[win === null ? "d" : win === q ? "w" : "l"]++;
+  })));
+  t.forEach(p => { p.pt = p.w * 2 + p.d; p.diff = p.f - p.a; });
+  const list = t.filter(p => c.p[p.i].on || had[p.i]);
+  // ①勝ち点 ②得失点差 ③総得点 ④総失点(少ない方が上)
+  const cmp = (x, y) => y.pt - x.pt || y.diff - x.diff || y.f - x.f || x.a - y.a;
+  list.sort((x, y) => cmp(x, y) || x.i - y.i);
+  list.forEach((p, n) => { p.rank = n && !cmp(list[n - 1], p) ? list[n - 1].rank : n + 1; });
+  return list;
+}
+function repeats(c) {
+  const P = {}, O = {}, add = (o, x, y) => { const k = Math.min(x, y) + "-" + Math.max(x, y); o[k] = (o[k] || 0) + 1; };
+  c.rounds.flat().forEach(m => { add(P, ...m.a); add(P, ...m.b); m.a.forEach(x => m.b.forEach(y => add(O, x, y))); });
+  const n = actives(c).map(i => played(c, c.rounds)[i]);
+  return { pair: Math.max(0, ...Object.values(P)), opp: Math.max(0, ...Object.values(O)), lo: Math.min(...n), hi: Math.max(...n) };
+}
+// 順位の上から8人ずつのブロックにし、1位と8位、2位と7位…で組む。余りが4人以上なら4人で決勝だけ行う
+function bracket(c) {
+  const ids = standings(c).map(p => p.i).filter(i => c.p[i].on), out = [];
+  let at = 0;
+  while (ids.length - at >= 4) {
+    const size = ids.length - at >= 8 ? 8 : 4, b = ids.slice(at, at + size), pairs = [];
+    for (let i = 0; i < size / 2; i++) pairs.push({ no: i + 1, ids: [b[i], b[size - 1 - i]], pos: [at + i + 1, at + size - i] });
+    const game = (x, y) => {
+      if (!x || !y) return null;
+      const key = [...x.ids, ...y.ids].join("-"), s = c.cup[key] || [null, null], ok = s[0] !== null && s[1] !== null;
+      return { key, x, y, s, ok, win: ok && s[0] !== s[1] ? (s[0] > s[1] ? x : y) : null };
+    };
+    const semis = size === 8 ? [game(pairs[0], pairs[2]), game(pairs[1], pairs[3])] : [];
+    out.push({ name: String.fromCharCode(65 + out.length), from: at + 1, to: at + size, pairs, semis, final: size === 8 ? game(semis[0].win, semis[1].win) : game(pairs[0], pairs[1]) });
+    at += size;
+  }
+  return { blocks: out, rest: ids.slice(at) };
+}
+
+/* ---- 共有リンク ---- */
+const STYLES = { mix: "ミックス", same: "同性優先", both: "どちらも", free: "男女を分けない" };
+function encode(c) {
+  const d = [2, c.title, c.p.map(x => [x.n, x.g, x.on ? 1 : 0]), c.courts, c.games, c.style, c.finals ? 1 : 0, c.rounds.map(r => r.map(m => [...m.a, ...m.b, ...m.s, m.w])), c.cup, c.cur];
+  let b = ""; new TextEncoder().encode(JSON.stringify(d)).forEach(x => { b += String.fromCharCode(x); });
+  return btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decode(t) {
+  try {
+    const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), x => x.charCodeAt(0))));
+    const int = (v, lo, hi) => { if (!Number.isInteger(v) || v < lo || v > hi) throw 0; return v; };
+    const sc = v => v === null ? null : int(v, 0, 99), cup = {};
+    if (d[0] !== 2 || d[2].length > 100 || !d[7].length) return null;
+    const p = d[2].map(x => ({ n: String(x[0]).slice(0, 6), g: x[1] === "w" ? "w" : "m", lv: 0, on: !!x[2] }));
+    for (const k in d[8]) if (/^[\d-]+$/.test(k)) cup[k] = [sc(d[8][k][0]), sc(d[8][k][1])];
+    const rounds = d[7].map(r => r.map(m => { const q = m.slice(0, 4).map(v => int(v, 0, p.length - 1)); return { a: q.slice(0, 2), b: q.slice(2), s: [sc(m[4]), sc(m[5])], w: m[6] === null ? null : int(m[6], 0, 1) }; }));
+    return Object.assign(fresh(), { title: String(d[1]).slice(0, 30), p, courts: int(d[3], 1, 8), games: int(d[4], 1, 20), style: STYLES[d[5]] ? d[5] : "mix", finals: !!d[6], rounds, cup, cur: int(d[9], 0, rounds.length - 1) });
+  } catch { return null; }
+}
+
+/* ---- 状態 ---- */
+const KEY = "pb-cup-1", UIKEY = "pb-cup-ui", $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const player = g => ({ n: "", g, lv: 0, on: true });
+const people = (m, w) => [...Array.from({ length: m }, () => player("m")), ...Array.from({ length: w }, () => player("w"))];
+const fresh = () => ({ title: "", p: people(8, 8), courts: 2, games: 6, style: "mix", levelOn: false, levelOne: false, finals: false, rounds: [], cup: {}, cur: 0 });
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+function upgrade(d) {
+  // 最初の版で保存した内容(男女の人数と名前の一覧)も読めるようにする
+  if (d && !d.p && d.names) {
+    d.p = people(d.men, d.women); d.p.forEach((x, i) => { x.n = (d.names[i] || "").slice(0, 6); });
+    d.rounds.flat().forEach(m => { m.w = null; });
+    d.finals = Object.keys(d.cup || {}).length > 0;
+    delete d.names; delete d.men; delete d.women;
+  }
+  return Object.assign(fresh(), d && d.p ? d : {});
+}
+const load = () => upgrade(read(KEY));
+let mode = "own", tab = "all", me = -1, namesOpen = false, moreOpen = false, pastOpen = false, focusOn = false, swap = null;
+let st = read(KEY) ? load() : upgrade(window.claude && claude.hot && claude.hot.data);
+const ui = Object.assign({ auto: false, rate: 1, direct: false }, read(UIKEY));
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const readonly = () => mode === "shared";
+function save() { if (mode === "own") put(KEY, st); }
+if (window.claude && claude.hot && claude.hot.snapshot) claude.hot.snapshot(() => (mode === "own" ? st : load()));
+let msgT; function say(t, ms) { $("msg").textContent = t; clearTimeout(msgT); msgT = setTimeout(() => { $("msg").textContent = ""; }, ms || 3500); }
+function ask(text, yes, fn) { $("askt").textContent = text; $("asky").textContent = yes; $("asky").onclick = () => { $("ask").close(); fn(); }; $("ask").showModal(); }
+$("askn").onclick = () => $("ask").close();
+
+const nm = i => st.p[i].n || `${i + 1}番`;
+const person = i => `<i class="${st.p[i].g}">${esc(nm(i))}</i>`;
+const team = (ids, win) => `<span class="t${win ? " win" : ""}">${ids.map(person).join("")}</span>`;
+const two = ids => ids.map(i => esc(nm(i))).join("・");
+const box = (k, q, v, label) => readonly() ? `<b>${v === null ? "–" : v}</b>` : `<input class="sc" inputmode="numeric" maxlength="2" data-k="${k}" data-q="${q}" value="${v === null ? "" : v}" aria-label="${esc(label)}">`;
+const points = (k, s, a, b) => `<span class="pt">${box(k, 0, s[0], a.map(nm).join("・") + "の得点")}<span>–</span>${box(k, 1, s[1], b.map(nm).join("・") + "の得点")}</span>`;
+const letter = c => String.fromCharCode(65 + c);
+const resting = r => { const on = new Set(st.rounds[r].flatMap(m => [...m.a, ...m.b])); return actives(st).filter(i => !on.has(i)); };
+const anyResult = (from = 0) => st.rounds.slice(from).flat().some(m => m.s[0] !== null || m.s[1] !== null || m.w !== null);
+
+/* ---- 読み上げ ---- */
+const canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+const spoken = i => st.p[i].n ? `${st.p[i].n}さん` : `${i + 1}番`;
+function segments(r) {
+  const ms = () => st.rounds[r].flatMap((m, c) => [{ text: `${letter(c)}コート、${m.a.map(spoken).join("、")} 対`, pause: 700 }, { text: `${m.b.map(spoken).join("、")}。`, pause: 400 }]);
+  const off = resting(r);
+  return [{ text: `第${r + 1}回。`, pause: 300 }, ...ms(), ...(off.length ? [{ text: `休みは、${off.map(spoken).join("、")}です。`, pause: 600 }] : []), { text: "繰り返します。", pause: 300 }, ...ms()];
+}
+let actx = null, token = 0;
+// 「ピン・ポン・パン・ポーン」と上がる4音のチャイム
+function chime() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return 0;
+  try {
+    actx = actx || new AC();
+    if (actx.state === "suspended") actx.resume();
+    const t0 = actx.currentTime + 0.05, out = actx.createGain();
+    out.gain.value = 0.9; out.connect(actx.destination);
+    [[698.5, 0, 0.9], [880, 0.38, 0.9], [1046.5, 0.76, 0.9], [1396.9, 1.14, 1.6]].forEach(([f, at, len]) => [[1, 0.5], [2, 0.18], [3, 0.08]].forEach(([x, vol]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = x === 1 ? "triangle" : "sine"; o.frequency.value = f * x;
+      g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
+      o.connect(g).connect(out); o.start(t0 + at); o.stop(t0 + at + len + 0.05);
+    }));
+    return 2900;
+  } catch { return 0; }
+}
+function speak(r) {
+  if (!canSpeak) return;
+  const synth = speechSynthesis, mine = ++token, segs = segments(r);
+  // 話していないときに cancel を呼ぶと、直後の読み上げを捨てるスマホがある
+  if (synth.speaking || synth.pending) synth.cancel();
+  const voice = synth.getVoices().find(v => /^ja/i.test(v.lang));
+  let idx = 0, started = false;
+  const next = () => {
+    if (mine !== token || idx >= segs.length) return;
+    const seg = segs[idx++], u = new SpeechSynthesisUtterance(seg.text);
+    u.lang = "ja-JP"; u.rate = ui.rate; if (voice) u.voice = voice;
+    u.onstart = () => { started = true; };
+    // 終わりの知らせが来ない端末もあるので、見積もった時間でも次へ進める
+    let over = false; const go = () => { if (!over) { over = true; setTimeout(next, seg.pause); } };
+    u.onend = go; u.onerror = go; setTimeout(go, seg.text.length * 220 / ui.rate + 1500);
+    synth.speak(u);
+  };
+  if (ui.direct) { next(); return; }
+  // iPhoneはボタンを押した瞬間に一度話させないと、あとから話せない
+  synth.speak(new SpeechSynthesisUtterance(""));
+  setTimeout(() => {
+    if (mine !== token) return;
+    const begin = () => {
+      next();
+      setTimeout(() => {
+        if (mine !== token || started || synth.speaking) return;
+        ui.direct = true; put(UIKEY, ui); token++; synth.cancel(); render();
+        say("チャイムのあとに読み上げられない端末のようです。次からはチャイムなしで読み上げます。もう一度押してください。", 7000);
+      }, 3000);
+    };
+    // チャイムの音声出力が残っていると、読み上げが無音になるiPhoneがある
+    if (actx && actx.state === "running" && actx.suspend) actx.suspend().then(begin, begin); else begin();
+  }, chime());
+}
+
+/* ---- 画面 ---- */
+function render() { $("app").innerHTML = st.rounds.length ? game() : setup(); renderFocus(); }
+const LEVELS = ["今回が初めて", "10回未満程度", "セルフジャッジができる", "ゲームのセオリーがわかる", "コーチ級"];
+const count = g => st.p.filter(x => x.g === g).length;
+function members() {
+  const col = (g, t) => { const ids = st.p.map((_, i) => i).filter(i => st.p[i].g === g); return ids.length ? `<div><h3 class="${g}">${t}</h3>${ids.map(i => { const x = st.p[i]; return `<div class="plr"><span>${i + 1}番</span><input id="n${i}" data-name="${i}" maxlength="6" value="${esc(x.n)}" autocomplete="off" aria-label="${i + 1}番の名前"><select id="l${i}" data-lv="${i}" aria-label="${i + 1}番のレベル">${["Lv", "Lv.1", "Lv.2", "Lv.3", "Lv.4", "Lv.5"].map((v, k) => `<option value="${k}" ${x.lv === k ? "selected" : ""}>${v}</option>`).join("")}</select>${st.rounds.length ? `<input type="checkbox" id="o${i}" data-on="${i}" ${x.on ? "checked" : ""} aria-label="${i + 1}番が参加">` : "<span></span>"}</div>`; }).join("")}</div>` : ""; };
+  return `<details data-open="names" ${namesOpen ? "open" : ""}><summary>番号に名前とレベルを入れる</summary><div class="stack"><p class="sub">名前は6文字まで、空欄なら番号で表示します。レベルは「レベル別の調整」をありにすると使います。</p>
+  <dl class="lv">${LEVELS.map((t, i) => `<dt>Lv.${i + 1}</dt><dd>${t}</dd>`).join("")}</dl>
+  ${st.rounds.length ? '<p class="sub">途中で抜ける人は、右端のチェックを外してから「この回から組み直す」を押してください。</p>' : ""}
+  <div class="names">${col("m", "男子")}${col("w", "女子")}</div>
+  <div class="btns"><button data-act="lot">くじ引きで番号を混ぜる</button>${st.rounds.length ? '<button data-add="m">男子を1人追加</button><button data-add="w">女子を1人追加</button>' : ""}</div></div></details>`;
+}
+function more() {
+  const yn = (k, v) => `<div class="seg"><button data-flag="${k}" data-v="" aria-pressed="${!v}">なし</button><button data-flag="${k}" data-v="1" aria-pressed="${!!v}">あり</button></div>`;
+  return `<details data-open="more" ${moreOpen ? "open" : ""}><summary>その他の設定</summary><div class="stack"><b>レベル別の調整</b>${yn("levelOn", st.levelOn)}
+  ${st.levelOn ? `<p class="sub">対戦する2組の合計レベルが近くなるように組みます。未入力の人はLv.3として扱います。</p><button data-flag="levelOne" data-v="${st.levelOne ? "" : 1}" class="${st.levelOne ? "main" : ""}" aria-pressed="${st.levelOne}">Lv.1のみ固める</button>${st.levelOne ? `<p class="sub">${oneGroup(st) ? "Lv.1の人同士で、できるだけ試合を組みます。" : "Lv.1の人とそれ以外の人が、それぞれ4人以上いると固められます。"}</p>` : ""}` : ""}
+  <b>順位で組み直す決勝</b>${yn("finals", st.finals)}</div></details>`;
+}
+const styles = () => `<div class="seg4">${Object.entries(STYLES).map(([k, t]) => `<button data-style="${k}" aria-pressed="${st.style === k}">${t}</button>`).join("")}</div>`;
+function setup() {
+  const N = st.p.length, men = count("m"), women = count("w"), ok = N >= 4, diff = Math.abs(men - women) * st.games / 2;
+  const step = (k, t, v, cls) => `<div class="row"><b class="${cls || ""}">${t}</b><span class="step"><button data-step="${k}" data-d="-1" aria-label="${t}を減らす">−</button><b>${v}</b><button data-step="${k}" data-d="1" aria-label="${t}を増やす">＋</button></span></div>`;
+  return `<header class="hero"><div class="in"><h1>ピックル組み合わせ</h1><p style="margin-top:8px">全員の試合数がそろうダブルスの対戦表を作ります。</p></div></header>
+  <main class="in"><div>${step("m", "男子の人数", men, "m")}${step("w", "女子の人数", women, "w")}${step("courts", "コートの数", st.courts)}${step("games", "1人の試合数", st.games)}</div>
+  ${styles()}
+  ${ok ? `<div class="sum"><span><b>${total(st)}</b>試合</span><span><b>${roundCount(st)}</b>回</span><span><b>${N - perRound(st) * 4}</b>人が休み</span></div>${st.style === "mix" && diff && men && women ? `<p class="sub">男女の人数が違うので、${men > women ? "男子" : "女子"}同士のペアが${diff}組入ります。1人に偏らないように散らします。</p>` : ""}` : '<p class="sub">4人以上にしてください。</p>'}
+  <button class="main" data-act="make" ${ok ? "" : "disabled"}>組み合わせを作る</button>
+  ${members()}${more()}<div class="btns"><button data-act="demo">見本を見る</button></div></main>`;
+}
+function game() {
+  const r = st.rounds[st.cur], off = resting(st.cur);
+  const side = (m, c, q) => { const ids = q ? m.b : m.a, w = winner(m) === q; return `<button class="side${w ? " won" : ""}" data-win="${c}" data-q="${q}" aria-pressed="${w}" aria-label="${esc(ids.map(nm).join("・"))}の勝ちにする" ${readonly() ? "disabled" : ""}>${ids.map(i => `<span>${esc(nm(i))}${st.p[i].n ? `<small>${i + 1}番</small>` : ""}</span>`).join("")}</button>`; };
+  const note = mode === "demo" ? '<div class="note"><span>架空の名前と得点の見本です。保存されません。</span><button data-act="own">見本を閉じる</button></div>'
+    : mode === "shared" ? '<div class="note"><span>リンクが作られた時点の内容を見ています。</span><button data-act="own">自分の組み合わせを開く</button></div>' : "";
+  const tabs = [["me", "自分の出番"], ["all", "対戦表"], ["rank", "順位"]].concat(st.finals ? [["cup", "決勝"]] : []);
+  return `<header class="hero"><div class="in"><div class="top"><div><h1>ピックル組み合わせ</h1><p>${actives(st).length}人・${st.courts}面・${STYLES[st.style]}</p></div>${mode === "own" ? '<button data-act="new">最初の画面に戻る</button>' : ""}</div>
+  <div class="nav"><button data-go="-1" ${st.cur ? "" : "disabled"}>前へ</button><b>第${st.cur + 1}回 / ${st.rounds.length}</b><button data-go="1" ${st.cur < st.rounds.length - 1 ? "" : "disabled"}>次へ</button></div>
+  <div class="courts">${r.map((m, c) => `<div class="ct">${side(m, c, 0)}<div class="k"><b aria-label="${letter(c)}コート">${letter(c)}</b>${points(`r${st.cur}-${c}`, m.s, m.a, m.b)}</div>${side(m, c, 1)}</div>`).join("")}</div>
+  ${off.length ? `<p class="rest"><b>休み</b> ${two(off).replaceAll("・", "、")}</p>` : ""}
+  <div class="btns">${canSpeak ? '<button data-act="speak">読み上げ</button>' : ""}<button data-act="focus">1画面で表示</button></div></div></header>
+  <div class="in"><div class="tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${t}</button>`).join("")}</div></div>
+  <main class="in">${note}<div style="display:grid;gap:18px">${{ me: mine, all, rank, cup }[tab]()}</div></main>`;
+}
+function roundRow(r, n) {
+  const off = resting(n);
+  return `<section class="rd${n === st.cur ? " now" : ""}" data-round="${n}"><h3>第${n + 1}回</h3>${r.map((m, c) => `<div class="mt"><b>${letter(c)}</b>${team(m.a, winner(m) === 0)}${points(`r${n}-${c}`, m.s, m.a, m.b)}${team(m.b, winner(m) === 1)}</div>`).join("")}${off.length ? `<p class="sub">休み ${two(off).replaceAll("・", "、")}</p>` : ""}</section>`;
+}
+const stepGames = () => { const n = actives(st).length; return n % 4 === 0 ? 2 : n % 2 === 0 ? 2 : 4; };
+function all() {
+  const web = /^http/.test(location.protocol) && window.self === window.top, f = repeats(st), edit = !readonly();
+  const rows = st.rounds.map(roundRow);
+  return `<p class="sub">1人の試合数 ${f.lo === f.hi ? f.lo : `${f.lo}〜${f.hi}`}。同じペアは最大${f.pair}回、同じ相手は最大${f.opp}回。回の枠を長押しすると1画面で表示します。</p>
+  ${st.cur ? `<details class="past" data-open="past" ${pastOpen ? "open" : ""}><summary>済んだ回(${st.cur})</summary>${rows.slice(0, st.cur).join("")}</details>` : ""}${rows.slice(st.cur).join("")}
+  ${edit && actives(st).length >= 4 ? `<button class="main" data-act="extend">全員に${stepGames()}試合ずつ追加</button>` : ""}
+  <div class="btns">${web && mode === "own" ? '<button data-act="share">見るだけのリンクをコピー</button>' : ""}<button data-act="copy">テキストをコピー</button></div>
+  ${canSpeak ? `<div class="inl"><button data-act="auto" aria-pressed="${ui.auto}">次へで自動読み上げ ${ui.auto ? "あり" : "なし"}</button><select id="rate" aria-label="読み上げの速さ"><option value="1" ${ui.rate === 1 ? "selected" : ""}>ふつう</option><option value="0.8" ${ui.rate === 0.8 ? "selected" : ""}>ゆっくり</option></select>${ui.direct ? '<button data-act="chime">チャイムありに戻す</button>' : ""}</div>` : ""}
+  ${edit ? `${members()}<details data-open="more" ${moreOpen ? "open" : ""}><summary>組み方を変える</summary><div class="stack">${styles()}<div class="row"><b>コートの数</b><span class="step"><button data-step="courts" data-d="-1" aria-label="コートの数を減らす">−</button><b>${st.courts}</b><button data-step="courts" data-d="1" aria-label="コートの数を増やす">＋</button></span></div>${more().replace(/^<details[^>]*><summary>.*?<\/summary><div class="stack">/, "").replace(/<\/div><\/details>$/, "")}</div></details>
+  <div class="btns"><button data-act="from">第${st.cur + 1}回から組み直す</button><button data-act="redo">全部作り直す</button></div>` : ""}`;
+}
+function mine() {
+  const opts = st.p.map((x, i) => `<option value="${i}" ${i === me ? "selected" : ""}>${i + 1}番${x.n ? " " + esc(x.n) : ""}</option>`).join("");
+  let h = `<label><b>番号・名前</b><select id="who"><option value="-1">選んでください</option>${opts}</select></label>`;
+  if (!st.p[me]) return h + '<p class="sub">選ぶと、コート・ペア・相手・休みが順に出ます。</p>';
+  const p = standings(st).find(x => x.i === me) || { w: 0, l: 0, d: 0 };
+  h += `<h2>${esc(nm(me))} ${p.w}勝${p.l}敗${p.d}分け</h2><div>`;
+  st.rounds.forEach((r, n) => {
+    const c = r.findIndex(m => m.a.includes(me) || m.b.includes(me));
+    if (c < 0) { h += `<div class="me off"><span>第${n + 1}回</span><span>休み</span></div>`; return; }
+    const m = r[c], q = m.a.includes(me) ? 0 : 1, own = q ? m.b : m.a, opp = q ? m.a : m.b, w = winner(m);
+    h += `<div class="me"><span>第${n + 1}回</span><span><b>${letter(c)}コート</b><br>ペア ${esc(nm(own.find(i => i !== me)))}<br>相手 ${two(opp)}</span><b>${done(m) ? `${scored(m) ? `${m.s[q]}–${m.s[1 - q]} ` : ""}${w === null ? "分け" : w === q ? "勝ち" : "負け"}` : ""}</b></div>`;
+  });
+  return h + "</div>";
+}
+const remaining = () => st.rounds.flat().filter(m => !done(m)).length;
+function rank() {
+  const n = remaining(), noScore = st.rounds.flat().some(m => m.w !== null && !scored(m));
+  return `<h2>${n ? `途中の順位(あと${n}試合)` : "順位が決まりました"}</h2><p class="sub">勝ち2点、引き分け1点、負け0点。並んだら得失点差、総得点、総失点(少ない方が上)の順で決めます。${noScore ? "勝敗だけを記録した試合は、得失点差と総得点に入りません。" : ""}</p>
+  <table><thead><tr><th>順位</th><th>名前</th><th>勝ち点</th><th>得失点</th><th>得点</th><th>失点</th></tr></thead><tbody>${standings(st).map(p => `<tr><td>${p.rank}</td><td><b class="${st.p[p.i].g}">${esc(nm(p.i))}</b><small>${p.w}勝${p.l}敗${p.d}分け</small></td><td>${p.pt}</td><td>${p.diff > 0 ? "+" : ""}${p.diff}</td><td>${p.f}</td><td>${p.a}</td></tr>`).join("")}</tbody></table>`;
+}
+function cup() {
+  const n = remaining();
+  if (n) return `<h2>決勝</h2><p>あと${n}試合の結果が入ると、順位からペアを自動で決めます。</p><p class="sub">上位から8人ずつに分け、1位と8位、2位と7位、3位と6位、4位と5位が組みます。</p>`;
+  const b = bracket(st);
+  const g = (t, x) => `<div><h3>${t}</h3>${x ? `<div class="mt">${team(x.x.ids, x.win === x.x)}${points("c" + x.key, x.s, x.x.ids, x.y.ids)}${team(x.y.ids, x.win === x.y)}</div>${x.ok && !x.win ? '<p class="sub">同点です。勝敗がつく得点を入れてください。</p>' : ""}` : '<p class="sub">準決勝の勝者が決まると表示します。</p>'}</div>`;
+  return `${b.blocks.map(k => `<section class="blk"><h2>${k.name}ブロック ${k.from}〜${k.to}位</h2><div>${k.pairs.map(p => `<div class="pr"><span>${p.no}. ${two(p.ids)}</span><span class="sub">${p.pos[0]}位・${p.pos[1]}位</span></div>`).join("")}</div>
+  ${k.semis.map((x, i) => g(`準決勝 ${i + 1}組 対 ${i + 3}組`, x)).join("")}${g("決勝", k.final)}${k.final && k.final.win ? `<p class="champ">${k.name}ブロック優勝 ${two(k.final.win.ids)}</p>` : ""}</section>`).join("")}
+  ${b.rest.length ? `<p class="sub">${two(b.rest).replaceAll("・", "、")} は人数の都合で決勝の組に入りません。</p>` : ""}`;
+}
+// 1画面表示。スクリーンショットで送れるように、回の全コートと休みをまとめる
+function renderFocus() {
+  if (!focusOn || !st.rounds.length) { focusOn = false; $("focus").innerHTML = ""; document.body.style.overflow = ""; return; }
+  document.body.style.overflow = "hidden";
+  const on = swap !== null, off = resting(st.cur);
+  const p = i => on ? `<button class="p ${st.p[i].g}${swap === i ? " sel" : ""}" data-swap="${i}">${esc(nm(i))}</button>` : `<span class="p ${st.p[i].g}">${esc(nm(i))}</span>`;
+  $("focus").innerHTML = `<div class="sheet"><h2>第${st.cur + 1}回</h2>${st.rounds[st.cur].map((m, c) => `<div class="fm"><b>${letter(c)}</b><div>${m.a.map(p).join("")}</div><em>vs</em><div>${m.b.map(p).join("")}</div></div>`).join("")}
+  ${off.length ? `<div class="fr"><span>休み</span>${off.map(p).join("")}</div>` : ""}${on ? '<p class="sub">入れ替える2人を順に押してください。休みの人とも入れ替えられます。</p>' : ""}
+  <div class="btns"><button data-go="-1" ${st.cur ? "" : "disabled"}>前へ</button><button data-go="1" ${st.cur < st.rounds.length - 1 ? "" : "disabled"}>次へ</button>${canSpeak ? '<button data-act="speak">読み上げ</button>' : ""}${readonly() ? "" : `<button data-act="swap" aria-pressed="${on}">${on ? "入れ替えを終える" : "入れ替え"}</button>`}<button data-act="unfocus">閉じる</button></div></div>`;
+}
+
+/* ---- 操作 ---- */
+const FAIL = "この条件では組めませんでした。人数かコート数を変えてください";
+function makeAll() {
+  const c = Object.assign({}, st);
+  const sizes = sizesFor(total(c), perRound(c)), r = makeDraw(c, [], st.p.map(x => x.on ? st.games : 0), sizes, 700);
+  if (!r) { say(FAIL); return false; }
+  st.rounds = r; st.cup = {}; st.cur = 0; save(); return true;
+}
+function rebuild(keep, sizes) {
+  const past = st.rounds.slice(0, keep), r = makeDraw(st, past, shareOut(st, past, sizes), sizes, 700);
+  if (!r) { say(FAIL); return false; }
+  st.rounds = past.concat(r); save(); return true;
+}
+function fixGames() { for (let n = 0; n < 20 && !okGames(st, st.games); n++) for (const g of [st.games + n + 1, st.games - n - 1]) if (okGames(st, g)) { st.games = g; break; } }
+const acts = {
+  make() { if (makeAll()) { tab = "all"; namesOpen = moreOpen = false; } render(); scrollTo(0, 0); },
+  new() { ask("今の対戦表と得点を消して、最初の画面に戻ります。", "消して戻る", () => { st = fresh(); me = -1; tab = "all"; namesOpen = moreOpen = false; token++; if (canSpeak) speechSynthesis.cancel(); save(); render(); scrollTo(0, 0); }); },
+  redo() {
+    if (actives(st).length < 4) return say("参加する人を4人以上にしてください");
+    const go = () => { fixGames(); if (makeAll()) say("作り直しました"); render(); scrollTo(0, 0); };
+    anyResult() ? ask("入力した結果も消えます。全部作り直しますか。", "作り直す", go) : go();
+  },
+  from() {
+    const per = perRound(st); if (!per) return say("参加する人を4人以上にしてください");
+    const go = () => { if (rebuild(st.cur, st.rounds.slice(st.cur).map(r => Math.min(r.length === Math.max(...st.rounds.map(x => x.length)) ? per : r.length, per)))) say(`第${st.cur + 1}回から組み直しました`); render(); };
+    anyResult(st.cur) ? ask(`第${st.cur + 1}回から先の結果は消えます。組み直しますか。`, "組み直す", go) : go();
+  },
+  extend() { const g = stepGames(), n = st.rounds.length; if (rebuild(n, sizesFor(Math.ceil(actives(st).length * g / 4), perRound(st)))) { st.cup = {}; save(); say(`第${n + 1}回から第${st.rounds.length}回を追加しました`); } const y = scrollY; render(); scrollTo(0, y); },
+  lot() {
+    const go = () => {
+      for (const g of ["m", "w"]) { const at = st.p.map((_, i) => i).filter(i => st.p[i].g === g); for (let i = at.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [st.p[at[i]], st.p[at[j]]] = [st.p[at[j]], st.p[at[i]]]; } }
+      save(); render(); say("番号を混ぜました");
+    };
+    anyResult() ? ask("結果が入っています。番号を混ぜると、結果は番号に残ったまま名前だけが入れ替わります。", "混ぜる", go) : go();
+  },
+  speak() { speak(st.cur); },
+  auto() { ui.auto = !ui.auto; put(UIKEY, ui); render(); },
+  chime() { ui.direct = false; put(UIKEY, ui); render(); },
+  focus() { focusOn = true; swap = null; renderFocus(); },
+  unfocus() { focusOn = false; swap = null; render(); },
+  swap() { swap = swap === null ? -1 : null; renderFocus(); },
+  async share() { await copy(location.origin + location.pathname + "#t=" + encode(st), "リンクをコピーしました。今の結果までが入っています"); },
+  async copy() {
+    await copy(st.rounds.map((r, n) => `第${n + 1}回\n` + r.map((m, c) => `${letter(c)}:${m.a.map(nm).join("・")} ${scored(m) ? m.s.join("-") : "対"} ${m.b.map(nm).join("・")}`).join("\n") + (resting(n).length ? `\n休み:${resting(n).map(nm).join("、")}` : "")).join("\n\n"), "テキストをコピーしました");
+  },
+  demo() {
+    mode = "demo";
+    st = Object.assign(fresh(), { p: people(7, 9), games: 7 });
+    "はると,そうた,ゆうき,けんじ,だいち,りょう,たくみ,さくら,ひなた,みゆ,あおい,ゆい,なつみ,かえで,まお,りこ".split(",").forEach((n, i) => { st.p[i].n = n; });
+    st.rounds = makeDraw(st, [], st.p.map(() => 7), sizesFor(28, 2), 300);
+    st.rounds.slice(0, 9).flat().forEach(m => { const x = Math.floor(Math.random() * 10); m.s = Math.random() < .5 ? [11, x] : [x, 11]; });
+    st.cur = 9; me = 2; tab = "all"; namesOpen = moreOpen = false; render(); scrollTo(0, 0);
+  },
+  own() { mode = "own"; me = -1; tab = "all"; if (location.hash) history.replaceState(null, "", location.pathname); st = load(); render(); scrollTo(0, 0); }
+};
+async function copy(t, ok) { try { await navigator.clipboard.writeText(t); say(ok); } catch { say("コピーできませんでした"); } }
+function swapPlayers(x, y) {
+  st.rounds[st.cur].forEach(m => { for (const t of [m.a, m.b]) t.forEach((v, i) => { if (v === x) t[i] = y; else if (v === y) t[i] = x; }); });
+  save();
+}
+
+/* 回の枠の長押しで1画面表示 */
+let held = false, press = 0, at = null, long = false;
+const cancelPress = () => { clearTimeout(press); press = 0; };
+addEventListener("pointerdown", e => {
+  held = true; long = false; cancelPress();
+  const row = e.target.closest && e.target.closest("[data-round]");
+  if (!row || e.target.closest("input")) return;
+  at = [e.clientX, e.clientY];
+  press = setTimeout(() => { long = true; st.cur = +row.dataset.round; swap = null; focusOn = true; save(); render(); }, 500);
+}, true);
+addEventListener("pointermove", e => { if (press && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 10) cancelPress(); }, true);
+for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { cancelPress(); setTimeout(() => { held = false; }, 60); }, true);
+addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-round]")) e.preventDefault(); });
+
+document.addEventListener("click", e => {
+  if (long) { long = false; return; } // 長押しを離したときのタップは無視する
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.act) acts[d.act]();
+  else if (d.tab) { tab = d.tab; render(); }
+  else if (d.go) { st.cur += +d.go; if (swap !== null) swap = -1; save(); render(); if (ui.auto && d.go === "1") speak(st.cur); }
+  else if (d.style) { st.style = d.style; save(); render(); }
+  else if (d.flag) { st[d.flag] = !!d.v; if (!st.levelOn) st.levelOne = false; if (!st.finals && tab === "cup") tab = "all"; save(); render(); }
+  else if (d.add) { st.p.push(player(d.add)); save(); render(); say(`${st.p.length}番を追加しました。「第${st.cur + 1}回から組み直す」で入ります`, 5000); }
+  else if (d.win) {
+    const m = st.rounds[st.cur][+d.win], q = +d.q;
+    if (m.s[0] !== null || m.s[1] !== null) return say("得点が入っています。勝敗は得点で決まります");
+    m.w = m.w === q ? null : q; save(); render();
+  }
+  else if (d.swap) { const i = +d.swap; if (swap === -1) swap = i; else { if (swap !== i) swapPlayers(swap, i); swap = -1; } render(); }
+  else if (d.step) {
+    const k = d.step, dir = +d.d;
+    if (k === "games") { let g = st.games + dir; while (g >= 1 && g <= 20 && !okGames(st, g)) g += dir; if (okGames(st, g)) st.games = g; }
+    else if (k === "courts") st.courts = Math.max(1, Math.min(8, st.courts + dir));
+    else {
+      const m = st.p.filter(x => x.g === "m"), w = st.p.filter(x => x.g === "w"), list = k === "m" ? m : w;
+      if (dir > 0 && list.length < 40) list.push(player(k)); else if (dir < 0) list.pop();
+      st.p = [...m, ...w]; fixGames();
+    }
+    save(); render();
+    const back = document.querySelector(`[data-step="${k}"][data-d="${d.d}"]`); if (back) back.focus({ preventScroll: true });
+  }
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.name !== undefined) { st.p[+t.dataset.name].n = t.value.trim(); save(); }
+  if (t.dataset.k) {
+    const half = t.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, ""); if (half !== t.value && !e.isComposing) t.value = half;
+    const v = half === "" ? null : +half, k = t.dataset.k, q = +t.dataset.q;
+    if (k[0] === "r") { const [r, c] = k.slice(1).split("-").map(Number), m = st.rounds[r][c]; m.s[q] = v; m.w = null; }
+    else (st.cup[k.slice(1)] = st.cup[k.slice(1)] || [null, null])[q] = v;
+    save();
+    document.querySelectorAll(`[data-k="${k}"][data-q="${q}"]`).forEach(x => { if (x !== t) x.value = half; });
+  }
+});
+document.addEventListener("change", e => {
+  const t = e.target, d = t.dataset;
+  if (t.id === "who") { me = +t.value; render(); }
+  if (t.id === "rate") { ui.rate = +t.value; put(UIKEY, ui); }
+  if (d.lv) { st.p[+d.lv].lv = +t.value; save(); }
+  if (d.on) { st.p[+d.on].on = t.checked; save(); say(`「第${st.cur + 1}回から組み直す」を押すと反映します`); }
+  // 得点と名前は、欄を離れてから表示へ反映する。次に押した欄の入力を続けられるように戻す
+  if (d.k || d.name !== undefined) setTimeout(function later() {
+    if (held) { setTimeout(later, 120); return; } // ボタンを押している最中に描き直すと、そのタップが効かなくなる
+    const a = document.activeElement, x0 = a && a.dataset || {}, sel = x0.k ? `[data-k="${x0.k}"][data-q="${x0.q}"]` : a && a.id && /^[nlo]\d+$/.test(a.id) ? "#" + a.id : "", hero = a && a.closest && a.closest(".hero"), y = scrollY;
+    // 選択欄を開いている間に描き直すと閉じてしまうので、そのときは見送る
+    if (a && a.tagName === "SELECT") return;
+    render(); scrollTo(0, y);
+    if (sel) { const x = document.querySelector((hero ? ".hero " : "main ") + sel); if (x) { x.focus({ preventScroll: true }); if (x.select) x.select(); } }
+  }, 150);
+});
+document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.open; if (k === "names") namesOpen = e.target.open; if (k === "more") moreOpen = e.target.open; if (k === "past") pastOpen = e.target.open; }, true);
+function openLink() {
+  if (!location.hash.startsWith("#t=")) return;
+  const d = decode(location.hash.slice(3));
+  if (d) { mode = "shared"; st = d; tab = "me"; me = -1; } else say("リンクを読み取れませんでした");
+}
+addEventListener("hashchange", () => { openLink(); render(); });
+openLink(); render();
+</script>
+</body>
+</html>
